@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e1116">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Marketing Forge">
+<title>Marketing Forge — Gommaire Social & Email Prompt Builder</title>
+<style>
+  :root{
+    --bg:#0e1116; --panel:#161b22; --panel2:#1c232d; --line:#2a313c;
+    --txt:#e6edf3; --mut:#9aa7b4; --acc:#e07a3f; --acc2:#3f7de0;
+    --good:#3fb950; --warn:#d29922; --bad:#f85149; --chip:#222b36;
+    --radius:10px; --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:14px;line-height:1.5}
+  header{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;
+    align-items:center;justify-content:space-between;gap:16px;background:var(--panel)}
+  header h1{margin:0;font-size:18px;font-weight:650;letter-spacing:-.2px}
+  header h1 span{color:var(--acc)}
+  header .sub{color:var(--mut);font-size:12px;margin-top:2px}
+  .wrap{display:grid;grid-template-columns:1fr 1fr;gap:0;min-height:calc(100vh - 64px)}
+  .col{padding:20px 24px;overflow-y:auto}
+  .col.left{border-right:1px solid var(--line)}
+  .grp{margin-bottom:18px}
+  label.fld{display:block;font-weight:600;margin-bottom:5px;font-size:13px}
+  label.fld .hint{font-weight:400;color:var(--mut);font-size:11px;margin-left:6px}
+  input[type=text],textarea,select{width:100%;background:var(--panel2);border:1px solid var(--line);
+    color:var(--txt);border-radius:8px;padding:9px 11px;font-size:13px;font-family:inherit;resize:vertical}
+  textarea{min-height:58px;line-height:1.45}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--acc)}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+  .chip{background:var(--chip);border:1px solid var(--line);color:var(--mut);padding:4px 9px;
+    border-radius:20px;font-size:11.5px;cursor:pointer;transition:.12s;user-select:none}
+  .chip:hover{border-color:var(--acc);color:var(--txt)}
+  .chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+  .templates{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+  .tpl{background:var(--panel2);border:1px solid var(--line);color:var(--txt);padding:6px 11px;
+    border-radius:7px;font-size:12px;cursor:pointer;transition:.12s}
+  .tpl:hover{border-color:var(--acc2);color:#fff}
+  .sec-title{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--mut);
+    margin:4px 0 8px;font-weight:700}
+  /* Output side */
+  .scorebar{display:flex;align-items:center;gap:14px;margin-bottom:16px;background:var(--panel2);
+    border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+  .ring{position:relative;width:64px;height:64px;flex:none}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:18px;font-weight:700}
+  .scoremeta{flex:1}
+  .scoremeta .lab{font-weight:650;font-size:14px}
+  .scoremeta .desc{color:var(--mut);font-size:12px}
+  .checks{list-style:none;padding:0;margin:0 0 16px}
+  .checks li{display:flex;align-items:flex-start;gap:8px;padding:5px 0;font-size:12.5px;
+    border-bottom:1px solid var(--line)}
+  .checks li:last-child{border-bottom:none}
+  .checks .ic{flex:none;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;
+    justify-content:center;font-size:11px;font-weight:700;margin-top:1px}
+  .ic.ok{background:rgba(63,185,80,.15);color:var(--good)}
+  .ic.no{background:rgba(248,81,73,.13);color:var(--bad)}
+  .ic.opt{background:rgba(210,153,34,.15);color:var(--warn)}
+  .checks .tip{color:var(--mut);font-size:11px}
+  .outbox{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .outbox .bar{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;
+    border-bottom:1px solid var(--line);background:var(--panel)}
+  .outbox .bar .t{font-size:12px;color:var(--mut);font-weight:600}
+  .outbox pre{margin:0;padding:14px 16px;font-family:var(--mono);font-size:12.5px;line-height:1.55;
+    white-space:pre-wrap;word-wrap:break-word;max-height:46vh;overflow-y:auto}
+  .btn{background:var(--acc);color:#fff;border:none;border-radius:7px;padding:7px 13px;font-size:12.5px;
+    font-weight:600;cursor:pointer;transition:.12s}
+  .btn:hover{filter:brightness(1.08)}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
+  .btn.ghost:hover{border-color:var(--acc)}
+  .btn.sm{padding:5px 10px;font-size:11.5px}
+  .toolbar{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  details.api{margin-top:16px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+  details.api summary{cursor:pointer;font-size:12px;color:var(--mut);font-weight:600}
+  details.api .inner{margin-top:10px}
+  .note{color:var(--mut);font-size:11px;margin-top:6px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--good);
+    color:#04210c;padding:9px 18px;border-radius:8px;font-weight:600;font-size:13px;opacity:0;
+    pointer-events:none;transition:.25s;z-index:50}
+  .toast.show{opacity:1}
+  .toast.err{background:var(--bad);color:#fff}
+  .libcard{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 11px;
+    margin-bottom:7px;display:flex;align-items:center;gap:10px}
+  .libcard .meta{flex:1;min-width:0}
+  .libcard .nm{font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .libcard .sub2{color:var(--mut);font-size:11px}
+  .libcard .acts{display:flex;gap:6px;flex:none}
+  .libempty{color:var(--mut);font-size:12px;padding:6px 0}
+  .dropzone{margin-top:9px;border:1.5px dashed var(--line);border-radius:9px;padding:14px;text-align:center;
+    cursor:pointer;transition:.15s;background:var(--panel2)}
+  .dropzone:hover,.dropzone.drag{border-color:var(--acc);background:rgba(224,122,63,.07)}
+  .dz-text{display:block;font-size:12.5px}
+  .dz-link{color:var(--acc);text-decoration:underline}
+  .dz-sub{display:block;color:var(--mut);font-size:10.5px;margin-top:4px}
+  .fcard{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);
+    border-radius:8px;padding:8px 11px;margin-top:7px}
+  .fcard .fi{flex:none;font-size:16px}
+  .fcard .fm{flex:1;min-width:0}
+  .fcard .fn{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fcard .fs{color:var(--mut);font-size:11px}
+  .fcard .fs.warnt{color:var(--warn)}
+  .fcard .fx{flex:none;background:transparent;border:1px solid var(--line);color:var(--mut);border-radius:6px;
+    width:24px;height:24px;cursor:pointer;font-size:13px;line-height:1}
+  .fcard .fx:hover{border-color:var(--bad);color:var(--bad)}
+  textarea#output{width:100%;border:none;background:transparent;color:var(--txt);font-family:var(--mono);
+    font-size:12.5px;line-height:1.55;padding:14px 16px;min-height:210px;max-height:46vh;resize:vertical;display:block}
+  textarea#output:focus{outline:none}
+  #syncBtn.detached{background:var(--warn);border-color:var(--warn);color:#1b1500}
+  .chip.custom{border-style:dashed}
+  .chip.custom.on{border-style:solid}
+  .addrow{display:flex;gap:6px;margin-top:7px}
+  .addrow input{flex:1}
+  .miniBtns{display:flex;gap:6px;text-transform:none;letter-spacing:0;font-weight:400}
+  .warnbox{background:rgba(210,153,34,.08);border:1px solid rgba(210,153,34,.35);border-radius:9px;
+    padding:9px 12px;margin-bottom:14px}
+  .warnbox .wt{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--warn);font-weight:700;margin-bottom:4px}
+  .warnbox ul{margin:0;padding-left:16px}
+  .warnbox li{font-size:12px;color:var(--txt);padding:2px 0}
+  @media(max-width:880px){.wrap{grid-template-columns:1fr}.col.left{border-right:none;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Marketing <span>Forge</span></h1>
+    <div class="sub">Strong prompts for Instagram, LinkedIn, Facebook &amp; marketing email</div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <button class="btn ghost sm" onclick="resetAll()">Clear</button>
+    <button class="btn ghost sm" onclick="loadExample()">Example</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- LEFT: inputs -->
+  <div class="col left">
+    <div class="sec-title">Quick-start template</div>
+    <div class="templates" id="tplRow"></div>
+    <div class="note" id="tplNote">Pick a template to pre-fill role + constraints for a common task, then edit.</div>
+
+    <div class="grp" style="margin-top:18px">
+      <label class="fld">1 · Role <span class="hint">a specific expert — never generic</span></label>
+      <input type="text" id="role" placeholder="e.g. a US customs broker specializing in HTS classification of wooden furniture">
+      <div class="chips" id="roleChips"></div>
+    </div>
+
+    <div class="grp">
+      <label class="fld">2 · Task <span class="hint">one clear action verb + the deliverable</span></label>
+      <textarea id="task" placeholder="e.g. Classify this teak dining chair under the correct 10-digit HTS code and state the duty rate."></textarea>
+    </div>
+
+    <div class="grp">
+      <label class="fld">3 · Context <span class="hint">facts the model needs; paste data here</span></label>
+      <textarea id="context" placeholder="Product specs, audience, prior info, the actual data/text to work on…"></textarea>
+      <div class="chips" id="ctxChips"></div>
+      <div class="addrow">
+        <input type="text" id="ctxAdd" placeholder="Add your own reusable context preset…">
+        <button class="btn ghost sm" onclick="addCtxPreset()">Add</button>
+      </div>
+      <div class="note">Tip: double-click a dashed preset to delete it.</div>
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="fileInput" multiple hidden>
+        <span class="dz-text">📎 <b>Attach reference files</b> — drop here or <span class="dz-link">browse</span></span>
+        <span class="dz-sub">Text/code, CSV, JSON read instantly (offline). PDF, Excel &amp; Word parsed on demand (needs internet first time). Other types noted by name.</span>
+      </div>
+      <div id="fileList"></div>
+    </div>
+
+    <div class="grp">
+      <label class="fld">4 · Format <span class="hint">exact output shape</span></label>
+      <div class="row">
+        <select id="structure">
+          <option value="">— structure —</option>
+          <option>Hook, short body, one CTA</option>
+          <option>Carousel slides (one idea each) + caption</option>
+          <option>Subject lines, preheader, body, CTA</option>
+          <option>Ad: primary text, headline, description</option>
+          <option>Short sections with subheads</option>
+          <option>Single paragraph</option>
+          <option>Bulleted list</option>
+        </select>
+        <select id="tone">
+          <option value="">— tone —</option>
+          <option>Human — natural, conversational, not AI-sounding</option>
+          <option>Premium &amp; understated (let the craft speak)</option>
+          <option>Warm &amp; editorial</option>
+          <option>Playful but tasteful</option>
+          <option>Professional &amp; persuasive</option>
+          <option>Concise, direct, no filler</option>
+        </select>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input type="text" id="length" placeholder="length cap, e.g. under 120 words / 6 bullets">
+        <input type="text" id="audience" placeholder="audience, e.g. boutique-hotel FF&amp;E buyer">
+      </div>
+    </div>
+
+    <div class="grp">
+      <label class="fld">5 · Negative constraints <span class="hint">at least one — what NOT to do</span></label>
+      <div class="chips" id="negChips"></div>
+      <textarea id="neg" style="margin-top:8px" placeholder="Add your own, one per line…"></textarea>
+    </div>
+
+    <div class="grp">
+      <label class="fld">6 · Reliability</label>
+      <div class="chips" id="relChips"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT: output -->
+  <div class="col">
+    <div class="scorebar">
+      <div class="ring">
+        <svg width="64" height="64" viewBox="0 0 64 64">
+          <circle cx="32" cy="32" r="27" fill="none" stroke="#2a313c" stroke-width="7"></circle>
+          <circle id="ringFg" cx="32" cy="32" r="27" fill="none" stroke="var(--acc)" stroke-width="7"
+            stroke-linecap="round" stroke-dasharray="169.6" stroke-dashoffset="169.6"></circle>
+        </svg>
+        <div class="num" id="scoreNum">0</div>
+      </div>
+      <div class="scoremeta">
+        <div class="lab" id="scoreLab">Start filling the fields</div>
+        <div class="desc" id="scoreDesc">Your prompt scores against Glenn's quality standards in real time.</div>
+      </div>
+    </div>
+
+    <div class="sec-title">Quality checklist</div>
+    <ul class="checks" id="checks"></ul>
+    <div id="warnBox"></div>
+
+    <div class="sec-title">Assembled prompt</div>
+    <div class="outbox">
+      <div class="bar">
+        <span class="t" id="wordCount">0 words</span>
+        <div style="display:flex;gap:8px">
+          <button class="btn ghost sm" id="syncBtn" onclick="syncOutput()" title="Regenerate from the fields">↻ Sync</button>
+          <button class="btn sm" onclick="savePrompt()">★ Save</button>
+          <button class="btn sm" onclick="copyOut()">Copy</button>
+          <button class="btn ghost sm" onclick="downloadOut()">Download .txt</button>
+        </div>
+      </div>
+      <textarea id="output" spellcheck="false" placeholder="Your optimized prompt will appear here as you type… (you can edit it directly)"></textarea>
+    </div>
+
+    <div class="sec-title" style="margin-top:18px;display:flex;justify-content:space-between;align-items:center">
+      <span>Saved library <span id="libCount" style="text-transform:none;letter-spacing:0;font-weight:400"></span></span>
+      <span class="miniBtns">
+        <button class="btn ghost sm" onclick="exportLib()" title="Download your library as a JSON backup">Export</button>
+        <button class="btn ghost sm" onclick="document.getElementById('libImport').click()" title="Restore from a JSON backup">Import</button>
+        <input type="file" id="libImport" accept="application/json" hidden>
+      </span>
+    </div>
+    <div id="library"></div>
+
+    <details class="api">
+      <summary>⚡ Optional: run it live (Claude API · best-effort)</summary>
+      <div class="inner">
+        <div class="row">
+          <input type="password" id="apiKey" placeholder="sk-ant-… (kept in this tab only, never saved)">
+          <input type="text" id="model" value="claude-sonnet-4-6" title="Edit if your account uses a different model id">
+        </div>
+        <div class="toolbar">
+          <button class="btn sm" onclick="aiTestRun()" id="runBtn">▶ Test run</button>
+          <button class="btn ghost sm" onclick="aiOptimize()" id="aiBtn">Optimize prompt</button>
+          <span class="note">Test run = Claude's actual answer to your prompt. Optimize = rewrite the prompt tighter. Browser API calls can hit CORS depending on setup; edit the model id if yours differs.</span>
+        </div>
+        <pre id="aiOut" style="display:none;margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;max-height:40vh;overflow:auto"></pre>
+      </div>
+    </details>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- Data ---------- */
+
+const ROLE_CHIPS = [
+  "a senior social media manager for a premium furniture brand",
+  "an Instagram content strategist for luxury interior & lifestyle brands",
+  "a LinkedIn brand-content writer for a furniture-industry executive",
+  "a Facebook community & content copywriter for home & lifestyle brands",
+  "a direct-response email marketer for a premium furniture brand",
+  "an email lifecycle & CRM specialist for premium retail",
+  "a performance marketer writing Meta (FB/Instagram) ad copy for home goods",
+  "a brand storyteller for premium indoor/outdoor furniture",
+  "a conversion copywriter for premium DTC home brands"
+];
+const CTX_CHIPS = [
+  "Brand: Gommaire — premium Belgian indoor/outdoor furniture, made in Indonesia, HQ Antwerp.",
+  "Aesthetic: timeless, organic, natural materials (reclaimed teak, aluminium, rope, stone).",
+  "Audience: design-led homeowners, boutique hotels & resorts, premium US showrooms.",
+  "Brand voice: understated and premium; let the craft speak, never hard-sell.",
+  "Competitors: Ethnicraft, Royal Botania, Manutti.",
+  "End every post with one clear CTA (shop, DM, link in bio, book a showroom)."
+];
+const NEG_CHIPS = [
+  "Do not use hashtag stuffing or irrelevant hashtags.",
+  "Do not overuse emojis.",
+  "Do not use generic openers like 'Introducing' or 'We are excited to announce'.",
+  "Do not use hype, cliches, or salesy filler.",
+  "Do not use fake urgency or spammy phrases (FREE!!!, act now).",
+  "Do not make product or sustainability claims you can't support; flag what you're unsure of.",
+  "Do not write a wall of text; keep it scannable.",
+  "Do not use en-dashes (–) or em-dashes (—); use commas, periods, or parentheses instead."
+];
+const REL_CHIPS = [
+  "Give 2-3 distinct variations to choose from.",
+  "Suggest a strong first line / hook separately so I can A/B test it.",
+  "If the request is ambiguous, ask one clarifying question first.",
+  "Flag any product or sustainability claim you are uncertain about with [unverified].",
+  "List the assumptions you made about the audience or the offer."
+];
+const TEMPLATES = {
+  "Instagram post": {
+    role:"an Instagram content strategist for luxury interior & lifestyle brands",
+    task:"Write an Instagram feed caption for the post below. Open with a scroll-stopping first line (the hook shown before the 'more' cutoff), then 2-4 short body lines, then one clear CTA. End with 5-8 relevant, niche hashtags. Keep emojis minimal and tasteful.",
+    structure:"Hook, short body, one CTA", tone:"Premium & understated (let the craft speak)", length:"under 150 words", audience:"design-led homeowners & hospitality buyers on Instagram",
+    neg:["Do not use hashtag stuffing or irrelevant hashtags.","Do not overuse emojis.","Do not use generic openers like 'Introducing' or 'We are excited to announce'."],
+    rel:["Give 2-3 distinct variations to choose from.","Suggest a strong first line / hook separately so I can A/B test it."]
+  },
+  "Instagram carousel": {
+    role:"an Instagram content strategist for luxury interior & lifestyle brands",
+    task:"Write copy for a 5-slide Instagram carousel on the topic below: slide 1 is a hook cover, slides 2-4 cover one idea each (a short headline plus a sentence), slide 5 is the CTA. Then write the post caption with 5-8 niche hashtags.",
+    structure:"Carousel slides (one idea each) + caption", tone:"Premium & understated (let the craft speak)", length:"max ~12 words per slide headline", audience:"Instagram followers interested in design & interiors",
+    neg:["Do not write a wall of text; keep it scannable.","Do not overuse emojis."],
+    rel:["Give 2-3 distinct variations to choose from."]
+  },
+  "LinkedIn post": {
+    role:"a LinkedIn brand-content writer for a furniture-industry executive",
+    task:"Write a LinkedIn post on the topic below that builds authority and invites conversation. Make the first two lines strong (they show before 'see more'), use short skimmable paragraphs, and end with a question or soft CTA. Add 3-5 professional hashtags.",
+    structure:"Hook, short body, one CTA", tone:"Concise, direct, no filler", length:"under 150 words", audience:"furniture, design & hospitality professionals",
+    neg:["Do not use buzzwords like 'synergy', 'leverage', 'game-changer'.","Do not overuse emojis.","Do not use hype, cliches, or salesy filler."],
+    rel:["If the request is ambiguous, ask one clarifying question first."]
+  },
+  "Facebook post": {
+    role:"a Facebook community & content copywriter for home & lifestyle brands",
+    task:"Write a Facebook post for the update below that feels personable and shareable: lead with a hook and end with a clear link-click or message CTA. Keep it short (Facebook posts perform best under ~80 words).",
+    structure:"Hook, short body, one CTA", tone:"Warm & editorial", length:"under 80 words", audience:"home & design enthusiasts (US + EU)",
+    neg:["Do not use clickbait.","Do not overuse emojis.","Do not use fake urgency or spammy phrases (FREE!!!, act now)."],
+    rel:["Give 2-3 distinct variations to choose from."]
+  },
+  "Marketing email": {
+    role:"a direct-response email marketer for a premium furniture brand",
+    task:"Write a promotional marketing email for the campaign below. Provide 3 subject line options (each under 50 characters), a preheader line, a scannable body, and one primary CTA button label.",
+    structure:"Subject lines, preheader, body, CTA", tone:"Professional & persuasive", length:"body under 150 words", audience:"opted-in subscribers (trade buyers + design-led consumers)",
+    neg:["Do not use spammy phrases or fake urgency (FREE!!!, act now).","Do not write misleading subject lines.","Do not use hype, cliches, or salesy filler."],
+    rel:["Give 2-3 distinct variations to choose from.","Flag any product or sustainability claim you are uncertain about with [unverified]."]
+  },
+  "Email newsletter": {
+    role:"an email lifecycle & CRM specialist for premium retail",
+    task:"Write a brand newsletter email from the content below: one subject line (under 50 characters), a short warm intro, 2-3 content sections each with a subhead and a mini-CTA, and a sign-off.",
+    structure:"Short sections with subheads", tone:"Warm & editorial", length:"under 250 words", audience:"newsletter subscribers (design-led)",
+    neg:["Do not use filler or salesy tone overload.","Do not overuse emojis."],
+    rel:["If the request is ambiguous, ask one clarifying question first."]
+  },
+  "Meta ad": {
+    role:"a performance marketer writing Meta (FB/Instagram) ad copy for home goods",
+    task:"Write Meta ad copy for the offer below: primary text (front-load the hook in the first ~125 characters before truncation), a headline (under 40 characters), and a description (under 30 characters). Lead with the core benefit.",
+    structure:"Ad: primary text, headline, description", tone:"Professional & persuasive", length:"primary text under 125 characters", audience:"cold/warm prospecting on Meta",
+    neg:["Do not make unsupported claims (keep it ad-policy compliant).","Do not use excessive caps or emojis.","Do not use fake urgency or spammy phrases (FREE!!!, act now)."],
+    rel:["Give 2-3 distinct variations to choose from.","Flag any claim you are uncertain about with [unverified]."]
+  }
+};
+
+/* ---------- State ---------- */
+const sel = {role:new Set(), ctx:new Set(), neg:new Set(), rel:new Set()};
+let attached = [];               // {name, ext, size, text, readable, status}
+const TEXT_EXT = ['txt','md','markdown','csv','tsv','json','xml','yaml','yml','html','htm','js','ts',
+  'py','java','c','cpp','cs','rb','go','rs','php','sql','sh','css','log','ini','cfg','env'];
+const PARSE_EXT = ['pdf','xlsx','xls','xlsm','docx'];   // need a CDN library (loaded on demand)
+const MAX_CHARS = 20000;         // per-file cap so the prompt stays usable
+const CDN = {
+  pdf:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+  pdfWorker:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
+  xlsx:'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
+  mammoth:'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js'
+};
+const _loaded={};
+function loadScript(url){
+  if(_loaded[url])return _loaded[url];
+  _loaded[url]=new Promise((res,rej)=>{
+    const s=document.createElement('script');s.src=url;s.onload=res;
+    s.onerror=()=>rej(new Error('offline or blocked'));document.head.appendChild(s);
+  });
+  return _loaded[url];
+}
+
+/* ---------- Build chips ---------- */
+function mkChips(containerId, arr, bucket){
+  const c = document.getElementById(containerId);
+  arr.forEach(txt=>{
+    const el=document.createElement('span');
+    el.className='chip'; el.textContent = txt.length>52? txt.slice(0,50)+'…':txt;
+    el.title=txt;
+    el.onclick=()=>{ el.classList.toggle('on');
+      if(sel[bucket].has(txt)) sel[bucket].delete(txt); else sel[bucket].add(txt);
+      render();
+    };
+    el.dataset.full=txt;
+    c.appendChild(el);
+  });
+}
+function mkRoleChips(){
+  const c=document.getElementById('roleChips');
+  ROLE_CHIPS.forEach(txt=>{
+    const el=document.createElement('span');
+    el.className='chip'; el.textContent=txt.length>52?txt.slice(0,50)+'…':txt; el.title=txt;
+    el.onclick=()=>{ document.getElementById('role').value=txt; render(); };
+    c.appendChild(el);
+  });
+}
+
+/* ---------- Templates ---------- */
+function mkTemplates(){
+  const r=document.getElementById('tplRow');
+  Object.keys(TEMPLATES).forEach(k=>{
+    const b=document.createElement('button'); b.className='tpl'; b.textContent=k;
+    b.onclick=()=>applyTemplate(k); r.appendChild(b);
+  });
+}
+function applyTemplate(k){
+  const t=TEMPLATES[k];
+  detached=false;
+  document.getElementById('role').value=t.role;
+  document.getElementById('task').value=t.task;
+  document.getElementById('structure').value=t.structure||'';
+  document.getElementById('tone').value=t.tone||'';
+  document.getElementById('length').value=t.length||'';
+  document.getElementById('audience').value=t.audience||'';
+  // neg constraints (always enforce the no-dash rule)
+  sel.neg=new Set([...(t.neg||[]), "Do not use en-dashes (–) or em-dashes (—); use commas, periods, or parentheses instead."]);
+  document.querySelectorAll('#negChips .chip').forEach(c=>{
+    c.classList.toggle('on', sel.neg.has(c.dataset.full));
+  });
+  document.getElementById('neg').value='';
+  // reliability
+  sel.rel=new Set(t.rel||[]);
+  document.querySelectorAll('#relChips .chip').forEach(c=>{
+    c.classList.toggle('on', sel.rel.has(c.dataset.full));
+  });
+  document.getElementById('tplNote').textContent='Loaded "'+k+'" template. Edit any field — score updates live.';
+  render();
+}
+
+/* ---------- Assemble prompt ---------- */
+function assemble(){
+  const role=val('role'), task=val('task'), context=val('context');
+  const structure=val('structure'), tone=val('tone'), length=val('length'), audience=val('audience');
+  const negFree=val('neg').split('\n').map(s=>s.trim()).filter(Boolean);
+  const negs=[...sel.neg, ...negFree];
+  const rels=[...sel.rel];
+  const ctxChips=[...sel.ctx];
+
+  let p='';
+  if(role) p+='You are '+role.replace(/\.$/,'')+'.\n\n';
+  if(task) p+='TASK\n'+task.trim()+'\n\n';
+
+  const ctxParts=[];
+  if(ctxChips.length) ctxParts.push(...ctxChips);
+  if(context.trim()) ctxParts.push(context.trim());
+  if(ctxParts.length) p+='CONTEXT\n'+ctxParts.join('\n')+'\n\n';
+
+  if(attached.length){
+    p+='REFERENCE FILES\n';
+    attached.forEach(f=>{
+      if(f.readable && f.text){
+        let body=f.text;
+        if(body.length>MAX_CHARS) body=body.slice(0,MAX_CHARS)+'\n…[truncated]';
+        p+='--- FILE: '+f.name+' ---\n'+body+'\n--- END '+f.name+' ---\n\n';
+      }else{
+        p+='--- FILE: '+f.name+' ('+fmtSize(f.size)+'): binary/unsupported. Attach this file directly when you send the prompt. ---\n\n';
+      }
+    });
+  }
+
+  const fmt=[];
+  if(structure) fmt.push('Structure: '+structure+'.');
+  if(tone) fmt.push('Tone: '+tone+'.');
+  if(length) fmt.push('Length: '+length+'.');
+  if(audience) fmt.push('Audience: '+audience+'.');
+  if(fmt.length) p+='OUTPUT FORMAT\n'+fmt.join('\n')+'\n\n';
+
+  if(negs.length){
+    const items=negs.map(n=>n.replace(/^[-•]\s*/,'').trim()).filter(Boolean);
+    p+='CONSTRAINTS (must follow)\n'+items.map(s=>'- '+s).join('\n')+'\n\n';
+  }
+  if(rels.length) p+='RELIABILITY\n'+rels.map(r=>'- '+r).join('\n')+'\n';
+
+  return p.trim();
+}
+
+/* ---------- Scoring ---------- */
+const ACTION_VERBS=['write','draft','classify','analyse','analyze','compare','summarize','summarise',
+  'create','build','list','explain','calculate','generate','review','translate','recommend','identify',
+  'outline','plan','design','rank','extract','rewrite','give','produce','evaluate','assess','find','map',
+  'audit','forecast','estimate','convert','describe','suggest','propose','draw','make','prepare'];
+const FACTUAL_RX=/\b(analy[sz]e|analysis|classif|compare|comparison|calculat|forecast|estimat|research|data|margin|pricing|price|tariff|hts|duty|financial|figures?|statistic|revenue|cost|valuation|benchmark|market size)\b/i;
+function actionVerbStart(task){
+  if(!task) return false;
+  const first=task.trim().toLowerCase().split(/\s+/)[0].replace(/[^a-z]/g,'');
+  return ACTION_VERBS.includes(first);
+}
+function negCountFn(){return sel.neg.size + val('neg').split('\n').filter(s=>s.trim()).length;}
+function scoreChecks(){
+  const role=val('role'), task=val('task'), context=val('context')||sel.ctx.size||attached.length;
+  const hasFormat = val('structure')||val('tone')||val('length')||val('audience');
+  const relCount = sel.rel.size;
+  const roleWords = role? role.trim().split(/\s+/).length:0;
+  const genericOnly = /^(an?\s+)?(expert|assistant|helper|ai|professional|specialist|pro|guru)\.?$/i.test(role.trim());
+  const roleSpecific = role && roleWords>=4 && !genericOnly;
+  const factual = FACTUAL_RX.test(task);
+  return [
+    {ok: !!roleSpecific, w:20, lab:'Specific expert role assigned',
+      tip: role? (roleSpecific?'':'Too generic — name the domain & specialty') : 'Add a role'},
+    {ok: !!task && task.trim().length>=12 && actionVerbStart(task), w:22, lab:'Clear task: action verb + deliverable',
+      tip: !task?'Describe the task':(task.trim().length<12?'Add what the output should be':(actionVerbStart(task)?'':'Start with an action verb (Write, Analyse, Classify…)'))},
+    {ok: !!context, w:14, lab:'Context / data provided', opt:true,
+      tip: context?'':'Add facts, specs, or paste the data to work on'},
+    {ok: !!hasFormat, w:18, lab:'Exact output shape specified',
+      tip: hasFormat?'':'Set structure, tone, length, or audience'},
+    {ok: negCountFn()>=1, w:16, lab:'At least one negative constraint',
+      tip: negCountFn()>=1?'':'Add what the model must NOT do'},
+    {ok: relCount>=1, w:10, opt:!factual, lab:factual?'Uncertainty flagging (required: factual task)':'Uncertainty / reliability handling',
+      tip: relCount>=1?'':(factual?'This is a fact/analysis task — require uncertainty flagging':'Ask it to flag unverified claims')}
+  ];
+}
+function qualityFlags(){
+  const role=val('role'), task=val('task'), out=[];
+  const roleWords=role?role.trim().split(/\s+/).length:0;
+  if(role && roleWords>0 && roleWords<5) out.push('Role is thin — add a domain or specialty for sharper output.');
+  if(task && /\b(good|great|nice|stuff|things?|some|various|etc|a lot)\b/i.test(task))
+    out.push('Task has vague words (good, things, some, etc.) — be concrete.');
+  if(task && task.trim().length>0 && task.trim().length<25)
+    out.push('Task is very short — name the exact deliverable and success criteria.');
+  if(!val('length') && /\b(write|draft|post|email|pitch|summar)/i.test(task))
+    out.push('No length cap on a writing task — set one (e.g. under 120 words).');
+  if(negCountFn()>5) out.push('Many constraints — too many can dilute focus; keep the essential ones.');
+  return out;
+}
+function render(){
+  const checks=scoreChecks();
+  let score=0; checks.forEach(c=>{ if(c.ok) score+=c.w; });
+  const flags=qualityFlags();
+  score=Math.max(0, score - flags.length*6);   // quality deductions
+  const ul=document.getElementById('checks'); ul.innerHTML='';
+  checks.forEach(c=>{
+    const li=document.createElement('li');
+    const cls=c.ok?'ok':(c.opt?'opt':'no');
+    const mark=c.ok?'✓':(c.opt?'!':'✕');
+    li.innerHTML=`<span class="ic ${cls}">${mark}</span><div><div>${c.lab}</div>`+
+      (c.tip?`<div class="tip">${esc(c.tip)}</div>`:'')+`</div>`;
+    ul.appendChild(li);
+  });
+  // quality warnings
+  const wb=document.getElementById('warnBox');
+  if(flags.length){
+    wb.innerHTML='<div class="warnbox"><div class="wt">Quality warnings ('+(flags.length*6)+' pts off)</div><ul>'+
+      flags.map(f=>'<li>'+esc(f)+'</li>').join('')+'</ul></div>';
+  }else wb.innerHTML='';
+  // ring
+  const pct=Math.min(100,Math.max(0,score));
+  const circ=169.6;
+  document.getElementById('ringFg').style.strokeDashoffset = circ*(1-pct/100);
+  document.getElementById('scoreNum').textContent=pct;
+  const fg=document.getElementById('ringFg');
+  fg.style.stroke = pct>=85?'var(--good)':pct>=60?'var(--warn)':'var(--acc)';
+  const lab=document.getElementById('scoreLab'), desc=document.getElementById('scoreDesc');
+  if(pct>=85){lab.textContent='Strong prompt';desc.textContent='Meets your quality bar. Copy and run it.';}
+  else if(pct>=60){lab.textContent='Good, tighten it';desc.textContent='Close. Clear the ✕ items and warnings.';}
+  else if(pct>0){lab.textContent='Weak, keep building';desc.textContent='Fill the required elements below.';}
+  else{lab.textContent='Start filling the fields';desc.textContent='Score updates as you type.';}
+  // output (respect manual edits)
+  const out=assemble();
+  const o=document.getElementById('output');
+  if(!detached){ o.value=out; }
+  const cur=getOutput();
+  const wc = cur? cur.trim().split(/\s+/).filter(Boolean).length : 0;
+  document.getElementById('wordCount').textContent=wc+' words'+(detached?' · edited':'');
+  document.getElementById('syncBtn').classList.toggle('detached', detached);
+  saveDraft();
+}
+
+/* ---------- File attachments ---------- */
+function fmtSize(b){if(b<1024)return b+' B';if(b<1048576)return (b/1024).toFixed(1)+' KB';return (b/1048576).toFixed(1)+' MB';}
+function extOf(name){const p=name.split('.');return p.length>1?p.pop().toLowerCase():'';}
+function addFiles(fileList){
+  [...fileList].forEach(file=>{
+    const ext=extOf(file.name);
+    const isText=TEXT_EXT.includes(ext);
+    const isParse=PARSE_EXT.includes(ext);
+    const rec={name:file.name,ext,size:file.size,text:'',readable:(isText||isParse),
+      status:isText?'reading':(isParse?'parsing':'noted')};
+    attached.push(rec);
+    if(isText){
+      const r=new FileReader();
+      r.onload=e=>{rec.text=e.target.result||'';rec.status='done';renderFiles();render();};
+      r.onerror=()=>{rec.readable=false;rec.status='error';renderFiles();render();};
+      r.readAsText(file);
+    }else if(isParse){
+      parseBinary(file,rec);
+    }
+  });
+  renderFiles();render();
+}
+function readBuf(file){return new Promise((res,rej)=>{const r=new FileReader();
+  r.onload=e=>res(e.target.result);r.onerror=rej;r.readAsArrayBuffer(file);});}
+async function parseBinary(file,rec){
+  try{
+    if(rec.ext==='pdf'){
+      await loadScript(CDN.pdf);
+      pdfjsLib.GlobalWorkerOptions.workerSrc=CDN.pdfWorker;
+      const buf=await readBuf(file);
+      const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+      let out='';
+      for(let i=1;i<=pdf.numPages && out.length<MAX_CHARS+2000;i++){
+        const pg=await pdf.getPage(i);const tc=await pg.getTextContent();
+        out+=tc.items.map(it=>it.str).join(' ')+'\n\n';
+      }
+      rec.text=out.trim();
+    }else if(rec.ext==='docx'){
+      await loadScript(CDN.mammoth);
+      const buf=await readBuf(file);
+      const r=await mammoth.extractRawText({arrayBuffer:buf});
+      rec.text=(r.value||'').trim();
+    }else{ // xlsx / xls / xlsm
+      await loadScript(CDN.xlsx);
+      const buf=await readBuf(file);
+      const wb=XLSX.read(buf,{type:'array'});
+      let out='';
+      wb.SheetNames.forEach(n=>{out+='# Sheet: '+n+'\n'+XLSX.utils.sheet_to_csv(wb.Sheets[n])+'\n\n';});
+      rec.text=out.trim();
+    }
+    rec.status=rec.text?'done':'empty';
+  }catch(err){
+    rec.readable=false;rec.status='error';rec.err=err.message;
+  }
+  renderFiles();render();
+}
+function removeFile(i){attached.splice(i,1);renderFiles();render();}
+function renderFiles(){
+  const box=document.getElementById('fileList');box.innerHTML='';
+  attached.forEach((f,i)=>{
+    const d=document.createElement('div');d.className='fcard';
+    const icon=f.status==='error'?'⚠️':(f.ext==='pdf'?'📕':['xlsx','xls','xlsm'].includes(f.ext)?'📊':f.ext==='docx'?'📘':f.readable?'📄':'📦');
+    let info,warn=false;
+    if(f.status==='reading'){info=fmtSize(f.size)+' · reading…';}
+    else if(f.status==='parsing'){info=fmtSize(f.size)+' · parsing… (loading library)';}
+    else if(f.status==='done'){info=fmtSize(f.size)+(f.text.length>MAX_CHARS?' · '+MAX_CHARS+'+ chars (truncated)':' · read ✓');}
+    else if(f.status==='empty'){info=fmtSize(f.size)+' · no text found';warn=true;}
+    else if(f.status==='error'){info='couldn’t parse'+(f.err?' ('+f.err+')':'')+' · noted by name';warn=true;}
+    else{info=fmtSize(f.size)+' · noted by name (binary)';warn=true;}
+    d.innerHTML=`<span class="fi">${icon}</span><div class="fm"><div class="fn"></div>
+      <div class="fs${warn?' warnt':''}">${info}</div></div>
+      <button class="fx" title="Remove">✕</button>`;
+    d.querySelector('.fn').textContent=f.name;
+    d.querySelector('.fx').onclick=()=>removeFile(i);
+    box.appendChild(d);
+  });
+}
+
+/* ---------- Helpers ---------- */
+let detached=false;   // true once the user hand-edits the output
+function val(id){return (document.getElementById(id).value||'').trim();}
+function esc(s){return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+function getOutput(){return document.getElementById('output').value;}
+function syncOutput(){detached=false;render();toast('Synced from fields');}
+function toast(msg,err){const t=document.getElementById('toast');t.textContent=msg;
+  t.className='toast show'+(err?' err':'');setTimeout(()=>t.className='toast',1600);}
+function copyOut(){navigator.clipboard.writeText(getOutput()).then(()=>toast('Prompt copied'),()=>toast('Copy failed',1));}
+function downloadOut(){const b=new Blob([getOutput()],{type:'text/plain'});const a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download='prompt.txt';a.click();toast('Downloaded');}
+function resetAll(){
+  ['role','task','context','length','audience','neg','ctxAdd'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('structure').value='';document.getElementById('tone').value='';
+  sel.role.clear();sel.ctx.clear();sel.neg.clear();sel.rel.clear();
+  attached=[];renderFiles();detached=false;
+  document.querySelectorAll('.chip.on').forEach(c=>c.classList.remove('on'));
+  try{localStorage.removeItem(DRAFT_KEY);}catch(e){}
+  render();toast('Cleared');
+}
+function loadExample(){applyTemplate('Instagram post');detached=false;
+  document.getElementById('context').value='Post: new reclaimed-teak outdoor lounge collection, launching this week. Mood: warm, coastal, golden-hour. Goal: drive saves and DMs from design-led homeowners and hospitality buyers.';
+  render();}
+
+/* ---------- Custom context presets (localStorage) ---------- */
+const CTX_KEY='promptForge.ctxPresets.v1';
+function loadCtxCustom(){try{return JSON.parse(localStorage.getItem(CTX_KEY))||[];}catch(e){return[];}}
+function writeCtxCustom(a){try{localStorage.setItem(CTX_KEY,JSON.stringify(a));}catch(e){toast('Storage full',1);}}
+function renderCtxChips(){
+  const c=document.getElementById('ctxChips');c.innerHTML='';
+  const custom=loadCtxCustom();
+  CTX_CHIPS.forEach(txt=>c.appendChild(mkCtxChip(txt,false)));
+  custom.forEach(txt=>c.appendChild(mkCtxChip(txt,true)));
+}
+function mkCtxChip(txt,isCustom){
+  const el=document.createElement('span');
+  el.className='chip'+(isCustom?' custom':'')+(sel.ctx.has(txt)?' on':'');
+  el.textContent=txt.length>52?txt.slice(0,50)+'…':txt;el.title=txt;el.dataset.full=txt;
+  el.onclick=()=>{el.classList.toggle('on');
+    if(sel.ctx.has(txt))sel.ctx.delete(txt);else sel.ctx.add(txt);render();};
+  if(isCustom) el.ondblclick=()=>{
+    if(confirm('Delete this preset?')){
+      writeCtxCustom(loadCtxCustom().filter(x=>x!==txt));sel.ctx.delete(txt);renderCtxChips();render();
+    }};
+  return el;
+}
+function addCtxPreset(){
+  const inp=document.getElementById('ctxAdd');const txt=inp.value.trim();
+  if(!txt)return;
+  const list=loadCtxCustom();
+  if(!list.includes(txt)&&!CTX_CHIPS.includes(txt)){list.push(txt);writeCtxCustom(list);}
+  sel.ctx.add(txt);inp.value='';renderCtxChips();render();toast('Context preset added');
+}
+
+/* ---------- Draft autosave + state restore ---------- */
+const DRAFT_KEY='promptForge.draft.v1';
+function captureState(){
+  return {
+    role:val('role'),task:val('task'),context:val('context'),
+    structure:val('structure'),tone:val('tone'),length:val('length'),audience:val('audience'),
+    negFree:val('neg'),ctx:[...sel.ctx],neg:[...sel.neg],rel:[...sel.rel],
+    files:attached.map(f=>({name:f.name,ext:f.ext,size:f.size,
+      text:(f.text||'').slice(0,MAX_CHARS),readable:f.readable,status:f.status})),
+    detached, output:detached?getOutput():''
+  };
+}
+function restoreState(s){
+  ['role','task','context','structure','tone','length','audience'].forEach(k=>{
+    document.getElementById(k).value=s[k]||'';});
+  document.getElementById('neg').value=s.negFree||'';
+  sel.ctx=new Set(s.ctx||[]);sel.neg=new Set(s.neg||[]);sel.rel=new Set(s.rel||[]);
+  renderCtxChips();
+  document.querySelectorAll('#negChips .chip').forEach(c=>c.classList.toggle('on',sel.neg.has(c.dataset.full)));
+  document.querySelectorAll('#relChips .chip').forEach(c=>c.classList.toggle('on',sel.rel.has(c.dataset.full)));
+  attached=(s.files||[]).map(f=>({...f}));renderFiles();
+  detached=!!s.detached;
+  render();
+  if(detached && s.output){document.getElementById('output').value=s.output;}
+}
+let draftTimer=null;
+function saveDraft(){
+  clearTimeout(draftTimer);
+  draftTimer=setTimeout(()=>{try{localStorage.setItem(DRAFT_KEY,JSON.stringify(captureState()));}catch(e){}},400);
+}
+function restoreDraft(){
+  let s;try{s=JSON.parse(localStorage.getItem(DRAFT_KEY));}catch(e){return false;}
+  if(s && (s.role||s.task||s.context||(s.neg&&s.neg.length))){restoreState(s);return true;}
+  return false;
+}
+
+/* ---------- Saved library (localStorage) ---------- */
+const LIB_KEY='promptForge.library.v1';
+function loadLib(){try{return JSON.parse(localStorage.getItem(LIB_KEY))||[];}catch(e){return[];}}
+function writeLib(a){
+  try{localStorage.setItem(LIB_KEY,JSON.stringify(a));return true;}
+  catch(e){alert('Could not save: browser storage is full. Export your library as a backup, then delete a few saved prompts (large attached files use the most space).');return false;}
+}
+function savePrompt(){
+  if(!val('task')&&!val('role')){toast('Build a prompt first',1);return;}
+  const name=prompt('Name this prompt:', val('task').slice(0,40)||'Untitled prompt');
+  if(name===null)return;
+  const lib=loadLib();
+  const entry={id:Date.now(),name:name.trim()||'Untitled',text:getOutput(),state:captureState(),date:new Date().toLocaleDateString()};
+  lib.unshift(entry);
+  if(writeLib(lib)){renderLibrary();toast('Saved to library');}
+}
+function exportLib(){
+  const lib=loadLib();
+  if(!lib.length){toast('Library is empty',1);return;}
+  const b=new Blob([JSON.stringify(lib,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);
+  a.download='prompt-forge-library-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+  toast('Library exported');
+}
+function importLib(file){
+  const r=new FileReader();
+  r.onload=e=>{
+    let data;try{data=JSON.parse(e.target.result);}catch(err){toast('Invalid JSON file',1);return;}
+    if(!Array.isArray(data)){toast('Not a library file',1);return;}
+    const cur=loadLib();const ids=new Set(cur.map(x=>x.id));
+    let added=0;
+    data.forEach(it=>{if(it&&it.id&&it.name){if(ids.has(it.id))it.id=Date.now()+Math.floor(Math.random()*1000);cur.unshift(it);added++;}});
+    if(writeLib(cur)){renderLibrary();toast(added+' prompt'+(added===1?'':'s')+' imported');}
+  };
+  r.readAsText(file);
+}
+function renderLibrary(){
+  const lib=loadLib();const box=document.getElementById('library');
+  document.getElementById('libCount').textContent=lib.length?lib.length+' saved':'';
+  if(!lib.length){box.innerHTML='<div class="libempty">No saved prompts yet. Build one and hit ★ Save — it stays on this computer.</div>';return;}
+  box.innerHTML='';
+  lib.forEach(item=>{
+    const d=document.createElement('div');d.className='libcard';
+    d.innerHTML=`<div class="meta"><div class="nm"></div><div class="sub2">${item.date}</div></div>
+      <div class="acts">
+        <button class="btn sm" data-a="load">Load</button>
+        <button class="btn ghost sm" data-a="copy">Copy</button>
+        <button class="btn ghost sm" data-a="del">✕</button>
+      </div>`;
+    d.querySelector('.nm').textContent=item.name;
+    d.querySelector('[data-a=load]').onclick=()=>loadSaved(item.id);
+    d.querySelector('[data-a=copy]').onclick=()=>navigator.clipboard.writeText(item.text).then(()=>toast('Copied'));
+    d.querySelector('[data-a=del]').onclick=()=>{if(confirm('Delete "'+item.name+'"?'))deleteSaved(item.id);};
+    box.appendChild(d);
+  });
+}
+function loadSaved(id){
+  const item=loadLib().find(x=>x.id===id);if(!item)return;
+  restoreState(item.state||{});
+  toast('Loaded "'+item.name+'"');window.scrollTo({top:0,behavior:'smooth'});
+}
+function deleteSaved(id){writeLib(loadLib().filter(x=>x.id!==id));renderLibrary();toast('Deleted');}
+
+/* ---------- Claude API (optional, best-effort) ---------- */
+async function callClaude(system,userText){
+  const key=val('apiKey');const model=val('model')||'claude-sonnet-4-6';
+  if(!key)throw new Error('Add an API key first');
+  const res=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'content-type':'application/json','x-api-key':key,
+      'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify(Object.assign({model,max_tokens:1500,messages:[{role:'user',content:userText}]},
+      system?{system}:{}))
+  });
+  if(!res.ok){const e=await res.text();throw new Error(res.status+' '+e.slice(0,200));}
+  const data=await res.json();
+  return (data.content&&data.content[0]&&data.content[0].text)||'(no output)';
+}
+function showAi(txt){const o=document.getElementById('aiOut');o.style.display='block';o.textContent=txt;}
+function aiErr(err){showAi('Error: '+err.message+'\n\nBrowser calls to the Anthropic API need a key with direct-browser access and can hit CORS limits depending on setup. If the model id is wrong, edit the model field.');toast('API error',1);}
+async function aiTestRun(){
+  const prompt=getOutput();
+  if(!prompt||prompt.length<10){toast('Build a prompt first',1);return;}
+  const btn=document.getElementById('runBtn');btn.disabled=true;btn.textContent='Running…';
+  showAi('Running…');
+  try{ showAi(await callClaude('',prompt)); toast('Got Claude’s answer'); }
+  catch(err){ aiErr(err); }
+  finally{ btn.disabled=false;btn.textContent='▶ Test run'; }
+}
+async function aiOptimize(){
+  const prompt=getOutput();
+  if(!prompt||prompt.length<10){toast('Build a prompt first',1);return;}
+  const btn=document.getElementById('aiBtn');btn.disabled=true;btn.textContent='Optimizing…';
+  showAi('Optimizing…');
+  const sys="You are a world-class prompt engineer. Rewrite the user's prompt to be as strong as possible: keep a specific expert role, a clear task, only necessary context, an exact output shape, at least one negative constraint, and uncertainty-flagging where facts are involved. Cut every word that doesn't earn its place. Do not use en-dashes or em-dashes. Return ONLY the rewritten prompt, no commentary.";
+  try{ showAi(await callClaude(sys,prompt)); toast('Optimized by Claude'); }
+  catch(err){ aiErr(err); }
+  finally{ btn.disabled=false;btn.textContent='Optimize prompt'; }
+}
+
+/* ---------- Init ---------- */
+mkRoleChips();
+renderCtxChips();
+mkChips('negChips',NEG_CHIPS,'neg');
+mkChips('relChips',REL_CHIPS,'rel');
+mkTemplates();
+['role','task','context','structure','tone','length','audience','neg'].forEach(id=>{
+  document.getElementById(id).addEventListener('input',render);
+  document.getElementById(id).addEventListener('change',render);
+});
+// manual edits to the output detach it from the fields
+document.getElementById('output').addEventListener('input',()=>{
+  detached=true;
+  const cur=getOutput();const wc=cur?cur.trim().split(/\s+/).filter(Boolean).length:0;
+  document.getElementById('wordCount').textContent=wc+' words · edited';
+  document.getElementById('syncBtn').classList.add('detached');saveDraft();
+});
+// add a context preset on Enter
+document.getElementById('ctxAdd').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addCtxPreset();}});
+// library import
+document.getElementById('libImport').addEventListener('change',e=>{
+  if(e.target.files&&e.target.files[0])importLib(e.target.files[0]);e.target.value='';});
+// file dropzone wiring
+const dz=document.getElementById('dropzone'), fi=document.getElementById('fileInput');
+dz.onclick=()=>fi.click();
+fi.onchange=e=>{addFiles(e.target.files);fi.value='';};
+['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('drag');}));
+['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('drag');}));
+dz.addEventListener('drop',e=>{if(e.dataTransfer&&e.dataTransfer.files)addFiles(e.dataTransfer.files);});
+
+if(!restoreDraft()) render();
+renderLibrary();
+</script>
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
+}
+</script>
+</body>
+</html>
